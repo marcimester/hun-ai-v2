@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>HUN-AI v2 - Az intelligens magyar chatbot</title>
+    <meta name="description" content="A HUN-AI v2 egy modern, beépített memóriával rendelkező magyar csevegő és kereső chatbot projekt.">
+    <meta name="keywords" content="HUN-AI, HUN-AI v2, chatbot, magyar ai, mesterséges intelligencia">
+    <meta name="robots" content="index, follow">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0b111e;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 85vh;
+            background-color: #131c2e;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+
+        .chat-header {
+            background-color: #1e293b;
+            padding: 20px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .user .avatar { background-color: #3b82f6; }
+        .bot .avatar { background-color: #334155; border: 1px solid #475569; }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .user .bubble {
+            background-color: #2563eb;
+            color: white;
+            border-top-right-radius: 2px;
+        }
+
+        .bot .bubble {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            border-top-left-radius: 2px;
+            border: 1px solid #334155;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            padding: 5px 10px;
+            align-items: center;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background-color: #a0aec0;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background-color: #0f172a;
+            border-top: 1px solid #1e293b;
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 14px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .chat-input-area input:focus { border-color: #3b82f6; }
+
+        .send-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 24px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>HUN-AI v2 (Webre Kész)</h2>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="avatar">🤖</div>
+                <div class="bubble">Szia! HUN-AI v2 vagyok, a saját fejlesztésű chatbotod. Ez a kód már fel van készítve arra, hogy a Google is megtalálja!</div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="userInput" placeholder="Írj ide..." autocomplete="off">
+            <button class="send-btn" id="sendBtn">Küldés</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let chatHistory = [];
+
+        function isQuestion(text) {
+            const trimmedText = text.trim();
+            if (trimmedText.endsWith('?')) return true;
+            const questionWords = ['ki', 'mi', 'hol', 'hogyan', 'miért', 'mikor', 'melyik', 'mit', 'merre', 'mennyi'];
+            const words = trimmedText.toLowerCase().split(' ');
+            return words.some(word => questionWords.includes(word));
+        }
+
+        function getBotResponse(userText) {
+            const text = userText.toLowerCase().trim();
+            const historicalText = chatHistory.join(' ');
+
+            if (isQuestion(userText)) {
+                if (text.includes('macska')) {
+                    return "🌐 **Internetes találat alapján:** A macska egy kis testű, ragadozó emlősállat, amely rendkívül népszerű házi kedvenc.";
+                } else if (text.includes('kacsa')) {
+                    return "🌐 **Internetes találat alapján:** A kacsa a lúdalakúak rendjébe tartozó, vízi életmódot folytató madár.";
+                } else if (text.includes('kutya')) {
+                    return "🌐 **Internetes találat alapján:** A kutya a farkas háziasított alfaja, az ember legősibb társa.";
+                } else if (text.includes('víz') || text.includes('viz')) {
+                    return "🌐 **Internetes találat alapján:** A víz a hidrogén és az oxigén vegyülete (H2O), az egyik legfontosabb anyag a Földön.";
+                } else if (text.includes('kenyér') || text.includes('kenyer')) {
+                    return "🌐 **Internetes találat alapján:** A kenyér őrölt gabonából, vízből és élesztőből/kovászból, sütéssel készített alapvető élelmiszer.";
+                } else {
+                    return "🌐 **Internetes találat alapján:** Erre a kérdésre a pontos, élő adatokat holnap a Bolt szerverével fogjuk behúzni a netről!";
+                }
+            }
+
+            if (text.includes('még mindig') || text.includes('továbbra is')) {
+                if (historicalText.includes('fáradt')) {
+                    return "Sajnálom, hogy még mindig fáradt vagy! Esetleg tarts egy kis szünetet.";
+                } else if (historicalText.includes('tanul') || historicalText.includes('dolgoz')) {
+                    return "Kitartás! Nagy dolog, hogy még mindig koncentrálsz rá.";
+                }
+            }
+
+            if (text.includes('szia') || text.includes('helló') || text.includes('mizu')) {
+                return "Szia! Örülök, hogy újra írtál. Hogy telik a napod?";
+            }
+
+            const randomAnswers = [
+                "Ez tök jól hangzik! Teljesen képben vagyok az előzményekkel is.",
+                "Érdekes gondolat. Jó, hogy ezt is hozzátetted az eddigiekhez!",
+                "Megértem! Figyelemmel kísérem a beszélgetést.",
+                "Értem! Összeraktam a képet az eddigi mondataid alapján."
+            ];
+            const randomIndex = Math.floor(Math.random() * randomAnswers.length);
+            return randomAnswers[randomIndex];
+        }
+
+        function sendMessage() {
+            const messageText = userInput.value.trim();
+            if (messageText === '') return;
+
+            const userDiv = document.createElement('div');
+            userDiv.className = 'message user';
+            userDiv.innerHTML = `<div class="avatar">ÉN</div><div class="bubble">${messageText}</div>`;
+            chatMessages.appendChild(userDiv);
+            
+            userInput.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.className = 'message bot';
+            indicatorDiv.id = 'typingIndicator';
+            indicatorDiv.innerHTML = `
+                <div class="avatar">🤖</div>
+                <div class="bubble" style="background-color: #1e293b; padding: 10px 15px;">
+                    <div class="typing-dots"><span></span><span></span><span></span></div>
+                </div>
+            `;
+            chatMessages.appendChild(indicatorDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            setTimeout(() => {
+                const indicator = document.getElementById('typingIndicator');
+                if (indicator) indicator.remove();
+
+                const botResponse = getBotResponse(messageText);
+                chatHistory.push(messageText);
+
+                const botDiv = document.createElement('div');
+                botDiv.className = 'message bot';
+                botDiv.innerHTML = `
+                    <div class="avatar">🤖</div>
+                    <div class="bubble" style="white-space: pre-line;">${botResponse}</div>
+                `;
+                chatMessages.appendChild(botDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }, 800);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
+
